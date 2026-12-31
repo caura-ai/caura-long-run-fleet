@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 from typing import Mapping
 
+from dotenv import dotenv_values
+
 
 ROOT = Path(__file__).resolve().parents[1]
 ALIASES = (
@@ -28,20 +30,7 @@ PASSTHROUGH_FROM_FILE = ("LLM_GATEWAY_API_KEY", "OPENCLAW_GATEWAY_URL")
 
 
 def parse_env_file(path: Path) -> dict[str, str]:
-    if not path.exists():
-        return {}
-    values: dict[str, str] = {}
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
-            value = value[1:-1]
-        values[key] = value
-    return values
+    return {key: value for key, value in dotenv_values(path).items() if value is not None}
 
 
 def resolve_child_env(

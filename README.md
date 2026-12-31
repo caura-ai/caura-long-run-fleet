@@ -119,6 +119,7 @@ curl -X POST "http://localhost:8000/api/v1/fleet" \
 ```bash
 git clone https://github.com/caura-ai/caura-long-run-fleet.git
 cd caura-long-run-fleet
+python -m pip install -r requirements.txt
 cp .env.example .env
 cp openclaw.json ~/.openclaw/openclaw.json
 ```
@@ -179,7 +180,7 @@ python scripts/openclaw_with_caura_env.py \
   --env-file .env --config ~/.openclaw/openclaw.json -- openclaw gateway start
 ```
 
-`simulate.py` reads the repo's `.env` file directly. The launcher validates the copied JSON, resolves each first non-empty `CAURA_*` value with its supported legacy fallback, and exports only canonical names to the OpenClaw child process without writing secrets into the JSON. It uses an argv list rather than a shell and therefore works on macOS, Linux, and Windows. Windows users should also use absolute workspace paths when registering agents.
+The launcher and `simulate.py` both use `python-dotenv` to read `.env`, including quoted values, inline comments and optional `export` prefixes. The launcher validates the copied JSON, resolves each first non-empty `CAURA_*` value with its supported legacy fallback, and exports only canonical names to the OpenClaw child process without writing secrets into the JSON. It uses an argv list rather than a shell and therefore works on macOS, Linux, and Windows. Windows users should also use absolute workspace paths when registering agents.
 
 ### 4. Verify the connection
 
@@ -195,7 +196,6 @@ When installed through Caura's plugin installer, `openclaw doctor` may print the
 ## Run the simulation
 
 ```bash
-python -m pip install -r requirements.txt
 python simulate.py --dry-run --days 1 9 10 --delay 0
 python simulate.py
 ```

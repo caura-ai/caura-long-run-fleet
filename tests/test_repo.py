@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import simulate  # noqa: E402
+from scripts.openclaw_with_caura_env import parse_env_file  # noqa: E402
 
 
 class EnvironmentPrecedenceTests(unittest.TestCase):
@@ -176,6 +177,30 @@ class LauncherIntegrationTests(unittest.TestCase):
             )
         finally:
             env_path.unlink()
+
+    def test_dotenv_syntax_reaches_child(self) -> None:
+        for line, expected in (
+            ("export CAURA_API_KEY=mc_abc", "mc_abc"),
+            ('CAURA_API_KEY="mc_abc" # prod', "mc_abc"),
+            ("CAURA_API_KEY=mc_abc#123  # comment", "mc_abc#123"),
+        ):
+            with self.subTest(line=line):
+                result = self.run_launcher(line + "\n", expected)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_env_file_ignores_comments_and_unassigned_names(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / ".env"
+            self.assertEqual(parse_env_file(path), {})
+            path.write_text(
+                "CAURA_FLEET_ID=fleet-longrun-research  # my fleet\n"
+                "CAURA_TENANT_ID\nCAURA_API_KEY=\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                parse_env_file(path),
+                {"CAURA_FLEET_ID": "fleet-longrun-research", "CAURA_API_KEY": ""},
+            )
 
     def test_canonical_key_wins_end_to_end(self) -> None:
         result = self.run_launcher(
